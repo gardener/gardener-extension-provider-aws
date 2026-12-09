@@ -16,7 +16,7 @@ on:
 jobs:
   run-tests:
     if: ${{ !inputs.skip-integration-tests }}
-    uses: gardener/cc-utils/.github/workflows/run-testmachinery-tests.yaml@0a7191e4f312b52d67d998ef94a445887aeac0da # 1.2886.0
+    uses: gardener/cc-utils/.github/workflows/run-testmachinery-tests.yaml@4ec1c0aae7973e1679db35760942b9271a64c208 # 1.2887.0
     permissions:
       id-token: write
       contents: read
