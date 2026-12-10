@@ -6,16 +6,16 @@ go 1.27.3
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/aws/aws-sdk-go-v2 v1.49.1
-	github.com/aws/aws-sdk-go-v2/config v1.33.28
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.9
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.352.1
-	github.com/aws/aws-sdk-go-v2/service/efs v1.53.1
-	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.42.4
-	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.65.4
-	github.com/aws/aws-sdk-go-v2/service/iam v1.70.1
-	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.4
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.2
-	github.com/aws/aws-sdk-go-v2/service/sts v1.55.1
+	github.com/aws/aws-sdk-go-v2/config v1.33.29
+	github.com/aws/aws-sdk-go-v2/credentials v1.21.10
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.353.0
+	github.com/aws/aws-sdk-go-v2/service/efs v1.54.0
+	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.43.0
+	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.66.0
+	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0
+	github.com/aws/aws-sdk-go-v2/service/route53 v1.74.0
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.0
+	github.com/aws/aws-sdk-go-v2/service/sts v1.56.0
 	github.com/aws/smithy-go v1.29.0
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/gardener/etcd-druid/api v0.39.2
@@ -74,9 +74,9 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.17 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.16 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.20.16 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.14.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.39.9 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.44.9 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.15.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.40.0 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.45.0 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.10.4 // indirect
