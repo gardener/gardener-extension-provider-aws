@@ -6,12 +6,17 @@ package client_test
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/gardener/gardener/extensions/pkg/util"
 	v1beta1helper "github.com/gardener/gardener/pkg/api/core/v1beta1/helper"
@@ -220,5 +225,126 @@ var _ = Describe("CreateBucket", func() {
 			determined := util.DetermineError(err, helper.KnownCodes)
 			Expect(v1beta1helper.ExtractErrorCodes(determined)).To(ContainElement(gardencorev1beta1.ErrorConfigurationProblem))
 		})
+	})
+})
+
+// newEC2ClientWithResponses returns an EC2 client whose HTTP transport serves each entry in
+// responses in order and records the form-encoded body of every request.
+func newEC2ClientWithResponses(responses []string) (ec2.Client, func() []url.Values) {
+	var (
+		mu       sync.Mutex
+		requests []url.Values
+	)
+	httpClient := &http.Client{
+		Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+			body, err := io.ReadAll(req.Body)
+			if err != nil {
+				return nil, err
+			}
+			values, err := url.ParseQuery(string(body))
+			if err != nil {
+				return nil, err
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			requests = append(requests, values)
+			idx := len(requests) - 1
+			if idx >= len(responses) {
+				return nil, fmt.Errorf("unexpected request #%d", idx+1)
+			}
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Header:     http.Header{"Content-Type": []string{"text/xml"}},
+				Body:       io.NopCloser(strings.NewReader(responses[idx])),
+			}, nil
+		}),
+	}
+	client := *ec2.New(ec2.Options{
+		Region:           "eu-central-1",
+		Credentials:      aws.AnonymousCredentials{},
+		HTTPClient:       httpClient,
+		RetryMaxAttempts: 1,
+	})
+	return client, func() []url.Values {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([]url.Values(nil), requests...)
+	}
+}
+
+func describeNatGatewaysPage(nextToken string, gateways ...string) string {
+	var sb strings.Builder
+	sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
+	sb.WriteString(`<DescribeNatGatewaysResponse xmlns="http://ec2.amazonaws.com/doc/2016-11-15/">`)
+	sb.WriteString(`<requestId>req</requestId><natGatewaySet>`)
+	sb.WriteString(strings.Join(gateways, ""))
+	sb.WriteString(`</natGatewaySet>`)
+	if nextToken != "" {
+		sb.WriteString(`<nextToken>` + nextToken + `</nextToken>`)
+	}
+	sb.WriteString(`</DescribeNatGatewaysResponse>`)
+	return sb.String()
+}
+
+func natGatewayItem(id, allocationID string) string {
+	address := ""
+	if allocationID != "" {
+		address = `<item><allocationId>` + allocationID + `</allocationId><publicIp>1.2.3.4</publicIp></item>`
+	}
+	return `<item><natGatewayId>` + id + `</natGatewayId><state>available</state>` +
+		`<subnetId>subnet-1</subnetId><vpcId>vpc-1</vpcId>` +
+		`<natGatewayAddressSet>` + address + `</natGatewayAddressSet></item>`
+}
+
+var _ = Describe("NAT gateway pagination", func() {
+	var (
+		ctx context.Context
+		// AWS applies filters per page, so a page may contain only some (or none) of the
+		// matching NAT gateways while still returning a NextToken.
+		pages []string
+	)
+
+	BeforeEach(func() {
+		ctx = context.Background()
+		pages = []string{
+			describeNatGatewaysPage("token-1", natGatewayItem("nat-b", "eipalloc-b")),
+			describeNatGatewaysPage("token-2"),
+			describeNatGatewaysPage("",
+				natGatewayItem("nat-a", "eipalloc-a"),
+				natGatewayItem("nat-c", "eipalloc-c"),
+				natGatewayItem("nat-private", ""),
+			),
+		}
+	})
+
+	expectPaginatedRequests := func(requests []url.Values) {
+		Expect(requests).To(HaveLen(3))
+		Expect(requests[0].Has("NextToken")).To(BeFalse())
+		Expect(requests[1].Get("NextToken")).To(Equal("token-1"))
+		Expect(requests[2].Get("NextToken")).To(Equal("token-2"))
+	}
+
+	It("GetNATGatewayAddressAllocations should collect allocation IDs from all pages", func() {
+		ec2Client, requests := newEC2ClientWithResponses(pages)
+		c := &awsclient.Client{EC2: ec2Client}
+
+		allocationIDs, err := c.GetNATGatewayAddressAllocations(ctx, "shoot--foo--bar")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(allocationIDs.UnsortedList()).To(ConsistOf("eipalloc-a", "eipalloc-b", "eipalloc-c"))
+		expectPaginatedRequests(requests())
+	})
+
+	It("FindNATGateways should return NAT gateways from all pages", func() {
+		ec2Client, requests := newEC2ClientWithResponses(pages)
+		c := &awsclient.Client{EC2: ec2Client}
+
+		gateways, err := c.FindNATGateways(ctx, []ec2types.Filter{{Name: aws.String("vpc-id"), Values: []string{"vpc-1"}}})
+		Expect(err).NotTo(HaveOccurred())
+		var ids []string
+		for _, gw := range gateways {
+			ids = append(ids, gw.NATGatewayId)
+		}
+		Expect(ids).To(ConsistOf("nat-a", "nat-b", "nat-c", "nat-private"))
+		expectPaginatedRequests(requests())
 	})
 })

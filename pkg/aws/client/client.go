@@ -246,21 +246,13 @@ func (c *Client) GetNATGatewayAddressAllocations(ctx context.Context, shootNames
 		}},
 	}
 
-	describeNatGatewaysOutput, err := c.EC2.DescribeNatGateways(ctx, describeAddressesInput)
+	natGateways, err := c.describeAllNATGateways(ctx, describeAddressesInput)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 
 	result := sets.New[string]()
-	if len(describeNatGatewaysOutput.NatGateways) == 0 {
-		return result, nil
-	}
-
-	for _, natGateway := range describeNatGatewaysOutput.NatGateways {
-		if len(natGateway.NatGatewayAddresses) == 0 {
-			continue
-		}
-
+	for _, natGateway := range natGateways {
 		// add all allocation IDS for the addresses for this NAT Gateway
 		// these are the allocation IDS which identify the associated EIP
 		// private NAT gateways have no AllocationId — skip nil to avoid panic
@@ -2097,18 +2089,34 @@ func (c *Client) FindNATGateways(ctx context.Context, filters []ec2types.Filter)
 }
 
 func (c *Client) describeNATGateways(ctx context.Context, input *ec2.DescribeNatGatewaysInput) ([]*NATGateway, error) {
-	output, err := c.EC2.DescribeNatGateways(ctx, input)
+	natGateways, err := c.describeAllNATGateways(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var gateways []*NATGateway
-	for _, item := range output.NatGateways {
+	for _, item := range natGateways {
 		gw := fromNatGateway(&item)
 		if gw != nil {
 			gateways = append(gateways, gw)
 		}
 	}
 	return gateways, nil
+}
+
+// describeAllNATGateways returns the NAT gateways matching the given input across all result pages.
+// AWS applies filters per page, so a single page may hold only part of the matches (or none) while
+// further matches are only returned on subsequent pages.
+func (c *Client) describeAllNATGateways(ctx context.Context, input *ec2.DescribeNatGatewaysInput) ([]ec2types.NatGateway, error) {
+	var natGateways []ec2types.NatGateway
+	paginator := ec2.NewDescribeNatGatewaysPaginator(&c.EC2, input)
+	for paginator.HasMorePages() {
+		page, err := paginator.NextPage(ctx)
+		if err != nil {
+			return nil, err
+		}
+		natGateways = append(natGateways, page.NatGateways...)
+	}
+	return natGateways, nil
 }
 
 // DeleteNATGateway deletes a NAT gateway by identifier.
