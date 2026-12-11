@@ -125,25 +125,29 @@ func NewOpts(ctx context.Context, bastion *extensionsv1alpha1.Bastion, cluster *
 // resolveSubnetName resolves a subnet name to its ID and the VPC ID. If no subnet with the
 // given name exists, an error is returned.
 func resolveSubnetName(ctx context.Context, awsClient *awsclient.Client, subnetName string) (subnetID string, vpcID string, err error) {
-	subnets, err := awsClient.EC2.DescribeSubnets(ctx, &ec2.DescribeSubnetsInput{
+	input := &ec2.DescribeSubnetsInput{
 		Filters: []ec2types.Filter{
 			{
 				Name:   aws.String("tag:Name"),
 				Values: []string{subnetName},
 			},
 		},
-	})
+	}
+	subnets, err := awsclient.CollectPages(ctx,
+		ec2.NewDescribeSubnetsPaginator(&awsClient.EC2, input),
+		func(o *ec2.DescribeSubnetsOutput) []ec2types.Subnet { return o.Subnets },
+	)
 	if err != nil {
 		return
 	}
 
-	if len(subnets.Subnets) == 0 {
+	if len(subnets) == 0 {
 		err = fmt.Errorf("subnet not found")
 		return
 	}
 
-	subnetID = *subnets.Subnets[0].SubnetId
-	vpcID = *subnets.Subnets[0].VpcId
+	subnetID = *subnets[0].SubnetId
+	vpcID = *subnets[0].VpcId
 
 	return
 }
