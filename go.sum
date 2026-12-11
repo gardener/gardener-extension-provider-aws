@@ -203,8 +203,8 @@ github.com/gardener/gardener/hack/tools v1.156.0 h1:+ZODjvlTC6yKN8A87bDgZpwOiv7V
 github.com/gardener/gardener/hack/tools v1.156.0/go.mod h1:zUlnD3ICVVOmTRO8MepPmW62wcnCypEdoTe4gw5gr7k=
 github.com/gardener/gardener/pkg/apis v1.156.0 h1:/jrw9YHOYFawnN23xmYzw42tKDkqGzkH1jF1PRNf3Do=
 github.com/gardener/gardener/pkg/apis v1.156.0/go.mod h1:2X5uGrZHcDCiSL7W3NiqsAsGd2ejdbtPxeJ9h3UcEDY=
-github.com/gardener/machine-controller-manager v0.63.1 h1:OUlDDARMAqwIH2zyEvMmGTFqc/VgFc0bH1LskhLoGk8=
-github.com/gardener/machine-controller-manager v0.63.1/go.mod h1:MU2Cyrwvh+jYYvRUGxUMx8LNmFUvGog01YHlpsCiRrM=
+github.com/gardener/machine-controller-manager v0.63.2 h1:KEuXZnoMZFcji+6u7/NEQUiYTE+rInL3mRBDKcpaenw=
+github.com/gardener/machine-controller-manager v0.63.2/go.mod h1:MU2Cyrwvh+jYYvRUGxUMx8LNmFUvGog01YHlpsCiRrM=
 github.com/gardener/machine-controller-manager-provider-aws v0.28.2 h1:grMQ6/kBuv/KtiLk2DI6F6+DXjp9sp0P+nIZkR6TgQw=
 github.com/gardener/machine-controller-manager-provider-aws v0.28.2/go.mod h1:MCut/rf+vnvJAx9LByFzvTKfGoUVIgVm1RCg/rzFN3Q=
 github.com/gardener/pvc-autoscaler v0.3.3 h1:lmTseqHOZnvyb3O0plv5Yv9idhgJG473Ba4IwvWxhqI=
