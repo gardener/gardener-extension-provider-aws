@@ -175,6 +175,24 @@ func (s *shoot) Mutate(_ context.Context, newObj, oldObj client.Object) error {
 		}
 	}
 
+	if oldShoot == nil {
+		for i, worker := range shoot.Spec.Provider.Workers {
+			workerConfig, err := s.decodeWorkerConfig(worker.ProviderConfig)
+			if err != nil {
+				return err
+			}
+			if workerConfig.InstanceMetadataOptions == nil {
+				workerConfig.InstanceMetadataOptions = &awsv1alpha1.InstanceMetadataOptions{}
+			}
+			if workerConfig.InstanceMetadataOptions.HTTPPutResponseHopLimit == nil {
+				workerConfig.InstanceMetadataOptions.HTTPPutResponseHopLimit = ptr.To[int32](1)
+				shoot.Spec.Provider.Workers[i].ProviderConfig = &runtime.RawExtension{
+					Object: workerConfig,
+				}
+			}
+		}
+	}
+
 	return nil
 }
 
@@ -206,6 +224,21 @@ func (s *shoot) decodeInfrastructureConfig(infraConfig *runtime.RawExtension) (*
 		}
 	}
 	return infra, nil
+}
+
+func (s *shoot) decodeWorkerConfig(providerConfig *runtime.RawExtension) (*awsv1alpha1.WorkerConfig, error) {
+	wc := &awsv1alpha1.WorkerConfig{
+		TypeMeta: metav1.TypeMeta{
+			APIVersion: awsv1alpha1.SchemeGroupVersion.String(),
+			Kind:       "WorkerConfig",
+		},
+	}
+	if providerConfig != nil && providerConfig.Raw != nil {
+		if _, _, err := s.decoder.Decode(providerConfig.Raw, nil, wc); err != nil {
+			return nil, err
+		}
+	}
+	return wc, nil
 }
 
 func (s *shoot) decodeNetworkConfig(network *runtime.RawExtension) (map[string]interface{}, error) {

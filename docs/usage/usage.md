@@ -618,7 +618,7 @@ spec:
               name: my-profile
             instanceMetadataOptions:
               httpTokens: required
-              httpPutResponseHopLimit: 2
+              httpPutResponseHopLimit: 2 # defaults to 1 for new shoots; set >= 2 to allow pods to reach IMDS
             # arn: my-instance-profile-arn
             nodeTemplate: # (to be specified only if the node capacity would be different from cloudprofile info during runtime)
               capacity:
@@ -646,16 +646,19 @@ The `iamInstanceProfile` section allows to specify the IAM instance profile name
 If not specified, a dedicated IAM instance profile created by the infrastructure controller is used (see above).
 
 The `instanceMetadataOptions` controls access to the instance metadata service (IMDS) for members of the worker. You can do the following operations:
-- access IMDSv1 (default)
-- access IMDSv2 - `httpPutResponseHopLimit >= 2`
-- access IMDSv2 only (restrict access to IMDSv1) - `httpPutResponseHopLimit >=2`, `httpTokens = "required"`
-- disable access to IMDS - `httpTokens = "required"`
+- access IMDSv2 from containers (default for new shoots: `httpPutResponseHopLimit = 1` restricts IMDS to host-network processes only)
+- access IMDSv2 from containers inside pods - `httpPutResponseHopLimit >= 2`
+- access IMDSv2 only from containers inside pods (restrict access to IMDSv1) - `httpPutResponseHopLimit >= 2`, `httpTokens = "required"`
+- disable access to IMDS from containers - `httpTokens = "required"`
 
 > [!NOTE]
-> The accessibility of IMDS discussed in the previous point is referenced from the point of view of containers  **NOT** running in the host network.
-> By default on host network IMDSv2 is already enabled (but not accessible from inside the pods).
+> The accessibility of IMDS discussed in the previous point is referenced from the point of view of containers **NOT** running in the host network.
+> By default on host network IMDSv2 is already accessible.
+> For new shoots, `httpPutResponseHopLimit` defaults to `1`, which means IMDS is only reachable from processes running directly on the host network (e.g. DaemonSets with `hostNetwork: true`). Pods without host network cannot reach IMDS.
 > It is currently not possible to create a VM with complete restriction to the IMDS service.
-> It is however possible to restrict access from inside the pods by setting `httpTokens` to `required` and not setting `httpPutResponseHopLimit` (or setting it to 1).
+> It is however possible to restrict access from inside the pods by setting `httpTokens` to `required` and `httpPutResponseHopLimit` to `1` (or leaving it unset on new shoots).
+
+For security reasons, it is recommended to keep `httpPutResponseHopLimit` at `1` (the default for new shoots) to prevent pods from accessing instance credentials or other sensitive metadata via IMDS.
 
 You can find more information regarding the options in the [AWS documentation](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-IMDS-new-instances.html).
 
