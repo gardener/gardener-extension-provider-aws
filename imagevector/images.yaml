@@ -134,7 +134,7 @@ images:
 - name: csi-driver
   sourceRepository: github.com/kubernetes-sigs/aws-ebs-csi-driver
   repository: registry.k8s.io/provider-aws/aws-ebs-csi-driver
-  tag: v1.69.0
+  tag: v1.70.0
   labels:
   - name: gardener.cloud/cve-categorisation
     value:
