@@ -236,16 +236,45 @@ plus `ec2:CreateNetworkInterface` and `ec2:DeleteNetworkInterface`.
 }
 ```
 
-**Customer-managed KMS key for EBS volumes** (worker volumes or CSI storage classes): `kms:CreateGrant`, `kms:Decrypt`, `kms:DescribeKey`, `kms:GenerateDataKeyWithoutPlaintext`, `kms:ReEncrypt*`, scoped to that key's ARN.
+**Customer-managed KMS key for EBS volumes** (worker volumes or CSI storage classes). Replace `<key-arn>` with the ARN of the key.
+`kms:CreateGrant` is restricted with `kms:GrantIsForAWSResource`, so that only AWS services such as EBS can create grants for the key, not the shoot credentials directly:
+
+```json
+[
+  {
+    "Sid": "KMSUseKeyForEBS",
+    "Effect": "Allow",
+    "Action": ["kms:Decrypt", "kms:DescribeKey", "kms:GenerateDataKeyWithoutPlaintext", "kms:ReEncrypt*"],
+    "Resource": "<key-arn>"
+  },
+  {
+    "Sid": "KMSGrantsForEBS",
+    "Effect": "Allow",
+    "Action": "kms:CreateGrant",
+    "Resource": "<key-arn>",
+    "Condition": {"Bool": {"kms:GrantIsForAWSResource": "true"}}
+  }
+]
+```
 
 **Spot instances:** `iam:CreateServiceLinkedRole` with the condition `iam:AWSServiceName=spot.amazonaws.com`. AWS creates the Spot service-linked role on the first Spot request in an account, if it does not exist yet.
 
 ## Restricting the policy further
 
+- **Passing roles.** `PassRoleToEC2` allows passing any role to EC2. You can limit its `Resource` to `arn:aws:iam::*:role/shoot--*-nodes`.
+  Worker pools with their own `iamInstanceProfile` then also need the role of that profile, for example by its ARN or a dedicated path like `arn:aws:iam::*:role/gardener-nodes/*`.
 - **Resources.** Most EC2 statements use `Resource: "*"`. You can add an `aws:RequestedRegion` condition to limit them to the regions you use.
   Scoping `ec2:RunInstances` by resource requires allowing every resource type it touches: instance, image, subnet, security group, network interface, volume and key pair.
 - **EBS volumes and snapshots.** The upstream [example policy of the EBS CSI driver](https://github.com/kubernetes-sigs/aws-ebs-csi-driver/blob/master/docs/example-iam-policy.json) restricts creating and deleting volumes and snapshots with tag conditions. You can use its statements instead of `EC2VolumesEBSCSI`.
+  This only helps if `ec2:CreateTags` on volumes and snapshots is limited to tagging on creation (condition `ec2:CreateAction`), otherwise the tags can be added to any volume.
 - **Instance types.** To control costs, you can add a `Deny` statement for `ec2:RunInstances` with an `ec2:InstanceType` condition. This is independent of the permissions Gardener needs.
+
+## Security considerations
+
+> [!IMPORTANT]
+> The shoot credentials can create node roles with any inline policy (`iam:CreateRole`, `iam:PutRolePolicy`) and launch instances with them, so they can obtain any permission in the account.
+> AWS prevents this with a [permissions boundary](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_boundaries.html), but the extension does not set one on the node role yet.
+> Protect the shoot credentials accordingly, for example with a dedicated AWS account per project.
 
 ## Verifying the policy
 
