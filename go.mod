@@ -8,7 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.0
 	github.com/aws/aws-sdk-go-v2/config v1.34.1
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.1
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.355.1
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.356.0
 	github.com/aws/aws-sdk-go-v2/service/efs v1.55.1
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.44.1
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.68.1
