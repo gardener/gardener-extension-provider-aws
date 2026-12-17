@@ -16,7 +16,7 @@ on:
 
 jobs:
   prepare:
-    uses: gardener/cc-utils/.github/workflows/prepare.yaml@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
+    uses: gardener/cc-utils/.github/workflows/prepare.yaml@07b1bb5b85944bffe35c14f99111c67b44c7fcee # 1.2894.0
     permissions:
       id-token: write
       pull-requests: write # required until https://github.com/gardener/cc-utils/pull/1529 is merged
@@ -28,7 +28,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: gardener/cc-utils/.github/actions/trusted-checkout@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
+      - uses: gardener/cc-utils/.github/actions/trusted-checkout@07b1bb5b85944bffe35c14f99111c67b44c7fcee # 1.2894.0
         with:
           remove-trusted-label: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -42,7 +42,7 @@ jobs:
           mkdir /tmp/blobs.d
           tar czf /tmp/blobs.d/gosec-report.tar.gz gosec-report.sarif
       - name: add-sast-report-to-component-descriptor
-        uses: gardener/cc-utils/.github/actions/export-ocm-fragments@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
+        uses: gardener/cc-utils/.github/actions/export-ocm-fragments@07b1bb5b85944bffe35c14f99111c67b44c7fcee # 1.2894.0
         with:
           blobs-directory: /tmp/blobs.d
           ocm-resources: |
@@ -70,7 +70,7 @@ jobs:
       contents: read
       packages: write
       id-token: write
-    uses: gardener/cc-utils/.github/workflows/oci-ocm.yaml@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
+    uses: gardener/cc-utils/.github/workflows/oci-ocm.yaml@07b1bb5b85944bffe35c14f99111c67b44c7fcee # 1.2894.0
     strategy:
       matrix:
         args:
@@ -117,7 +117,7 @@ jobs:
       contents: read
       packages: write
       id-token: write
-    uses: gardener/cc-utils/.github/workflows/helmchart-ocm.yaml@e01baed8d4b7da23d1bdbfeaf8c42dae4e421ea6 # 1.2893.0
+    uses: gardener/cc-utils/.github/workflows/helmchart-ocm.yaml@07b1bb5b85944bffe35c14f99111c67b44c7fcee # 1.2894.0
     strategy:
       matrix:
         args:
