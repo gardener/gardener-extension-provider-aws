@@ -413,12 +413,15 @@ func ensureWorkerPermissions(ctx context.Context, awsClient *awsclient.Client, o
 // the filter and is not in a Terminating/Shutting-down state. If no
 // instances match, nil and no error are returned.
 func getFirstMatchingInstance(ctx context.Context, awsClient *awsclient.Client, filter []ec2types.Filter) (*ec2types.Instance, error) {
-	instances, err := awsClient.EC2.DescribeInstances(ctx, &ec2.DescribeInstancesInput{Filters: filter})
+	reservations, err := awsclient.CollectPages(ctx,
+		ec2.NewDescribeInstancesPaginator(&awsClient.EC2, &ec2.DescribeInstancesInput{Filters: filter}),
+		func(o *ec2.DescribeInstancesOutput) []ec2types.Reservation { return o.Reservations },
+	)
 	if err != nil {
 		return nil, err
 	}
 
-	for _, reservation := range instances.Reservations {
+	for _, reservation := range reservations {
 		for _, instance := range reservation.Instances {
 			state := *instance.State.Code
 
@@ -435,7 +438,7 @@ func getFirstMatchingInstance(ctx context.Context, awsClient *awsclient.Client, 
 
 func getSecurityGroup(ctx context.Context, awsClient *awsclient.Client, vpcID string, groupName string) (*ec2types.SecurityGroup, error) {
 	// try to find existing SG
-	groups, err := awsClient.EC2.DescribeSecurityGroups(ctx, &ec2.DescribeSecurityGroupsInput{
+	input := &ec2.DescribeSecurityGroupsInput{
 		Filters: []ec2types.Filter{
 			{
 				Name:   aws.String(awsclient.FilterVpcID),
@@ -446,14 +449,18 @@ func getSecurityGroup(ctx context.Context, awsClient *awsclient.Client, vpcID st
 				Values: []string{groupName},
 			},
 		},
-	})
+	}
+	groups, err := awsclient.CollectPages(ctx,
+		ec2.NewDescribeSecurityGroupsPaginator(&awsClient.EC2, input),
+		func(o *ec2.DescribeSecurityGroupsOutput) []ec2types.SecurityGroup { return o.SecurityGroups },
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list security groups: %w", err)
 	}
 
-	if len(groups.SecurityGroups) == 0 {
+	if len(groups) == 0 {
 		return nil, nil
 	}
 
-	return &groups.SecurityGroups[0], nil
+	return &groups[0], nil
 }

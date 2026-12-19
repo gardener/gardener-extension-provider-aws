@@ -348,3 +348,124 @@ var _ = Describe("NAT gateway pagination", func() {
 		expectPaginatedRequests(requests())
 	})
 })
+
+// ec2Page builds an EC2 query API response for the given operation whose result set contains the given items.
+func ec2Page(operation, setName, nextToken string, items ...string) string {
+	var sb strings.Builder
+	sb.WriteString(`<?xml version="1.0" encoding="UTF-8"?>`)
+	sb.WriteString(`<` + operation + `Response xmlns="http://ec2.amazonaws.com/doc/2016-11-15/"><requestId>req</requestId>`)
+	sb.WriteString(`<` + setName + `>` + strings.Join(items, "") + `</` + setName + `>`)
+	if nextToken != "" {
+		sb.WriteString(`<nextToken>` + nextToken + `</nextToken>`)
+	}
+	sb.WriteString(`</` + operation + `Response>`)
+	return sb.String()
+}
+
+// fakePager serves pre-defined pages and fails with err once all pages have been served.
+type fakePager struct {
+	pages [][]string
+	err   error
+	calls int
+}
+
+func (f *fakePager) HasMorePages() bool {
+	return f.calls < len(f.pages) || (f.err != nil && f.calls == len(f.pages))
+}
+
+func (f *fakePager) NextPage(_ context.Context, _ ...func(*struct{})) ([]string, error) {
+	defer func() { f.calls++ }()
+	if f.calls == len(f.pages) {
+		return nil, f.err
+	}
+	return f.pages[f.calls], nil
+}
+
+var _ = Describe("Describe pagination", func() {
+	var ctx context.Context
+
+	BeforeEach(func() {
+		ctx = context.Background()
+	})
+
+	Describe("CollectPages", func() {
+		identity := func(page []string) []string { return page }
+
+		It("should collect the items of all pages", func() {
+			p := &fakePager{pages: [][]string{{"a"}, {}, {"b", "c"}}}
+
+			items, err := awsclient.CollectPages(ctx, p, identity)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(items).To(Equal([]string{"a", "b", "c"}))
+			Expect(p.calls).To(Equal(3))
+		})
+
+		It("should return the error of a failing page", func() {
+			p := &fakePager{pages: [][]string{{"a"}}, err: fmt.Errorf("boom")}
+
+			items, err := awsclient.CollectPages(ctx, p, identity)
+			Expect(err).To(MatchError("boom"))
+			Expect(items).To(BeNil())
+		})
+	})
+
+	It("FindSubnets should return subnets from all pages", func() {
+		subnet := func(id string) string {
+			return `<item><subnetId>` + id + `</subnetId><vpcId>vpc-1</vpcId><availabilityZone>eu-central-1a</availabilityZone></item>`
+		}
+		ec2Client, requests := newEC2ClientWithResponses([]string{
+			ec2Page("DescribeSubnets", "subnetSet", "token-1", subnet("subnet-a")),
+			ec2Page("DescribeSubnets", "subnetSet", "token-2"),
+			ec2Page("DescribeSubnets", "subnetSet", "", subnet("subnet-b")),
+		})
+		c := &awsclient.Client{EC2: ec2Client}
+
+		subnets, err := c.FindSubnets(ctx, []ec2types.Filter{{Name: aws.String("vpc-id"), Values: []string{"vpc-1"}}})
+		Expect(err).NotTo(HaveOccurred())
+		var ids []string
+		for _, s := range subnets {
+			ids = append(ids, s.SubnetId)
+		}
+		Expect(ids).To(ConsistOf("subnet-a", "subnet-b"))
+		Expect(requests()).To(HaveLen(3))
+		Expect(requests()[1].Get("NextToken")).To(Equal("token-1"))
+		Expect(requests()[2].Get("NextToken")).To(Equal("token-2"))
+	})
+
+	It("GetRouteTableAssociationIDs should return associations from all pages", func() {
+		routeTable := func(id, associationID string) string {
+			return `<item><routeTableId>` + id + `</routeTableId><vpcId>vpc-1</vpcId><associationSet><item>` +
+				`<routeTableAssociationId>` + associationID + `</routeTableAssociationId><subnetId>subnet-1</subnetId>` +
+				`</item></associationSet></item>`
+		}
+		ec2Client, requests := newEC2ClientWithResponses([]string{
+			ec2Page("DescribeRouteTables", "routeTableSet", "token-1"),
+			ec2Page("DescribeRouteTables", "routeTableSet", "", routeTable("rtb-a", "rtbassoc-a"), routeTable("rtb-b", "rtbassoc-b")),
+		})
+		c := &awsclient.Client{EC2: ec2Client}
+
+		ids, err := c.GetRouteTableAssociationIDs(ctx, "vpc-1", []string{"subnet-1"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(ids).To(ConsistOf("rtbassoc-a", "rtbassoc-b"))
+		Expect(requests()).To(HaveLen(2))
+		Expect(requests()[1].Get("NextToken")).To(Equal("token-1"))
+	})
+
+	It("GetIPv6CIDRReservations should follow NextToken", func() {
+		reservation := func(cidr string) string {
+			return `<item><cidr>` + cidr + `</cidr><subnetId>subnet-1</subnetId></item>`
+		}
+		ec2Client, requests := newEC2ClientWithResponses([]string{
+			ec2Page("GetSubnetCidrReservations", "subnetIpv6CidrReservationSet", "token-1", reservation("2001:db8::/80")),
+			ec2Page("GetSubnetCidrReservations", "subnetIpv6CidrReservationSet", "", reservation("2001:db8:0:1::/80")),
+		})
+		c := &awsclient.Client{EC2: ec2Client}
+
+		cidrs, err := c.GetIPv6CIDRReservations(ctx, &awsclient.Subnet{SubnetId: "subnet-1"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(cidrs).To(Equal([]string{"2001:db8::/80", "2001:db8:0:1::/80"}))
+		Expect(requests()).To(HaveLen(2))
+		Expect(requests()[0].Has("NextToken")).To(BeFalse())
+		Expect(requests()[1].Get("NextToken")).To(Equal("token-1"))
+	})
+})

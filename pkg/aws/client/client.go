@@ -25,6 +25,7 @@ import (
 	elb "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing"
 	elbtypes "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing/types"
 	elbv2 "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2"
+	elbv2types "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/types"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	iamtypes "github.com/aws/aws-sdk-go-v2/service/iam/types"
 	"github.com/aws/aws-sdk-go-v2/service/route53"
@@ -192,13 +193,13 @@ func (c *Client) GetVPCInternetGateway(ctx context.Context, vpcID string) (strin
 			},
 		},
 	}
-	describeInternetGatewaysOutput, err := c.EC2.DescribeInternetGateways(ctx, describeInternetGatewaysInput)
+	internetGateways, err := c.describeAllInternetGateways(ctx, describeInternetGatewaysInput)
 	if err != nil {
 		return "", ignoreNotFound(err)
 	}
 
-	if len(describeInternetGatewaysOutput.InternetGateways) > 0 {
-		return aws.ToString(describeInternetGatewaysOutput.InternetGateways[0].InternetGatewayId), nil
+	if len(internetGateways) > 0 {
+		return aws.ToString(internetGateways[0].InternetGatewayId), nil
 	}
 	return "", nil
 }
@@ -297,14 +298,14 @@ func (c *Client) GetDHCPOptions(ctx context.Context, vpcID string) (map[string]s
 		},
 	}
 
-	describeVpcsOutput, err := c.EC2.DescribeVpcs(ctx, describeVpcsInput)
+	vpcs, err := c.describeAllVpcs(ctx, describeVpcsInput)
 	if err != nil {
 		return nil, err
 	}
-	if len(describeVpcsOutput.Vpcs) == 0 {
+	if len(vpcs) == 0 {
 		return nil, fmt.Errorf("could not find VPC %s", vpcID)
 	}
-	if describeVpcsOutput.Vpcs[0].DhcpOptionsId == nil {
+	if vpcs[0].DhcpOptionsId == nil {
 		return nil, nil
 	}
 
@@ -312,18 +313,18 @@ func (c *Client) GetDHCPOptions(ctx context.Context, vpcID string) (map[string]s
 		Filters: []ec2types.Filter{
 			{
 				Name:   aws.String("dhcp-options-id"),
-				Values: []string{*describeVpcsOutput.Vpcs[0].DhcpOptionsId},
+				Values: []string{*vpcs[0].DhcpOptionsId},
 			},
 		},
 	}
-	describeDhcpOptionsOutput, err := c.EC2.DescribeDhcpOptions(ctx, describeDhcpOptionsInput)
+	dhcpOptions, err := c.describeAllDhcpOptions(ctx, describeDhcpOptionsInput)
 	if err != nil {
 		return nil, err
 	}
 
 	result := make(map[string]string)
-	if len(describeDhcpOptionsOutput.DhcpOptions) > 0 {
-		for _, dhcpConfiguration := range describeDhcpOptionsOutput.DhcpOptions[0].DhcpConfigurations {
+	if len(dhcpOptions) > 0 {
+		for _, dhcpConfiguration := range dhcpOptions[0].DhcpConfigurations {
 			if dhcpConfiguration.Key != nil && *dhcpConfiguration.Key == "domain-name" && len(dhcpConfiguration.Values) > 0 && dhcpConfiguration.Values[0].Value != nil {
 				result[*dhcpConfiguration.Key] = *dhcpConfiguration.Values[0].Value
 			}
@@ -711,7 +712,10 @@ func (c *Client) ListKubernetesELBsV2(ctx context.Context, vpcID, clusterName st
 // DeleteELBV2 deletes the loadbalancer (NLB or ALB) as well as its target groups with its Amazon Resource Name (ARN). If it does not exist,
 // no error is returned.
 func (c *Client) DeleteELBV2(ctx context.Context, arn string) error {
-	targetGroups, err := c.ELBv2.DescribeTargetGroups(ctx, &elbv2.DescribeTargetGroupsInput{LoadBalancerArn: &arn})
+	targetGroups, err := CollectPages(ctx,
+		elbv2.NewDescribeTargetGroupsPaginator(&c.ELBv2, &elbv2.DescribeTargetGroupsInput{LoadBalancerArn: &arn}),
+		func(o *elbv2.DescribeTargetGroupsOutput) []elbv2types.TargetGroup { return o.TargetGroups },
+	)
 	if err != nil {
 		return fmt.Errorf("could not list loadbalancer target groups for arn %s: %w", arn, err)
 	}
@@ -720,7 +724,7 @@ func (c *Client) DeleteELBV2(ctx context.Context, arn string) error {
 		return fmt.Errorf("could not delete loadbalancer for arn %s: %w", arn, err)
 	}
 
-	for _, group := range targetGroups.TargetGroups {
+	for _, group := range targetGroups {
 		if _, err := c.ELBv2.DeleteTargetGroup(ctx, &elbv2.DeleteTargetGroupInput{TargetGroupArn: group.TargetGroupArn}); err != nil {
 			return fmt.Errorf("could not delete target groups after deleting loadbalancer for arn %s: %w", arn, err)
 		}
@@ -731,7 +735,7 @@ func (c *Client) DeleteELBV2(ctx context.Context, arn string) error {
 
 // ListKubernetesSecurityGroups returns the list of security groups in the given <vpcID> tagged with <clusterName>.
 func (c *Client) ListKubernetesSecurityGroups(ctx context.Context, vpcID, clusterName string) ([]string, error) {
-	groups, err := c.EC2.DescribeSecurityGroups(ctx, &ec2.DescribeSecurityGroupsInput{
+	groups, err := c.describeAllSecurityGroups(ctx, &ec2.DescribeSecurityGroupsInput{
 		Filters: []ec2types.Filter{
 			{
 				Name:   aws.String(FilterVpcID),
@@ -749,7 +753,7 @@ func (c *Client) ListKubernetesSecurityGroups(ctx context.Context, vpcID, cluste
 	}
 
 	var results []string
-	for _, group := range groups.SecurityGroups {
+	for _, group := range groups {
 		results = append(results, *group.GroupId)
 	}
 
@@ -791,12 +795,12 @@ func (c *Client) FindVpcDhcpOptionsByTags(ctx context.Context, tags Tags) ([]*Dh
 }
 
 func (c *Client) describeVpcDhcpOptions(ctx context.Context, input *ec2.DescribeDhcpOptionsInput) ([]*DhcpOptions, error) {
-	output, err := c.EC2.DescribeDhcpOptions(ctx, input)
+	items, err := c.describeAllDhcpOptions(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var options []*DhcpOptions
-	for _, item := range output.DhcpOptions {
+	for _, item := range items {
 		options = append(options, fromDhcpOptions(&item))
 	}
 	return options, nil
@@ -1017,12 +1021,12 @@ func (c *Client) FindVpcsByTags(ctx context.Context, tags Tags) ([]*VPC, error) 
 }
 
 func (c *Client) describeVpcs(ctx context.Context, input *ec2.DescribeVpcsInput) ([]*VPC, error) {
-	output, err := c.EC2.DescribeVpcs(ctx, input)
+	items, err := c.describeAllVpcs(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var vpcList []*VPC
-	for _, item := range output.Vpcs {
+	for _, item := range items {
 		vpc, err := c.fromVpc(ctx, item, true)
 		if err != nil {
 			return nil, err
@@ -1218,12 +1222,12 @@ func (c *Client) FindSecurityGroupsByTags(ctx context.Context, tags Tags) ([]*Se
 }
 
 func (c *Client) describeSecurityGroups(ctx context.Context, input *ec2.DescribeSecurityGroupsInput) ([]*SecurityGroup, error) {
-	output, err := c.EC2.DescribeSecurityGroups(ctx, input)
+	items, err := c.describeAllSecurityGroups(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var sgList []*SecurityGroup
-	for _, item := range output.SecurityGroups {
+	for _, item := range items {
 		sg := &SecurityGroup{
 			Tags:        FromTags(item.Tags),
 			GroupId:     aws.ToString(item.GroupId),
@@ -1337,12 +1341,12 @@ func (c *Client) FindInternetGatewayByVPC(ctx context.Context, vpcId string) (*I
 }
 
 func (c *Client) describeInternetGateways(ctx context.Context, input *ec2.DescribeInternetGatewaysInput) ([]*InternetGateway, error) {
-	output, err := c.EC2.DescribeInternetGateways(ctx, input)
+	items, err := c.describeAllInternetGateways(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var gateways []*InternetGateway
-	for _, item := range output.InternetGateways {
+	for _, item := range items {
 		gw := &InternetGateway{
 			Tags:              FromTags(item.Tags),
 			InternetGatewayId: aws.ToString(item.InternetGatewayId),
@@ -1411,12 +1415,12 @@ func (c *Client) FindEgressOnlyInternetGatewayByVPC(ctx context.Context, vpcId s
 }
 
 func (c *Client) describeEgressOnlyInternetGateways(ctx context.Context, input *ec2.DescribeEgressOnlyInternetGatewaysInput) ([]*EgressOnlyInternetGateway, error) {
-	output, err := c.EC2.DescribeEgressOnlyInternetGateways(ctx, input)
+	items, err := c.describeAllEgressOnlyInternetGateways(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var gateways []*EgressOnlyInternetGateway
-	for _, item := range output.EgressOnlyInternetGateways {
+	for _, item := range items {
 		gw := &EgressOnlyInternetGateway{
 			Tags:                        FromTags(item.Tags),
 			EgressOnlyInternetGatewayId: aws.ToString(item.EgressOnlyInternetGatewayId),
@@ -1476,12 +1480,12 @@ func (c *Client) FindVpcEndpoints(ctx context.Context, filters []ec2types.Filter
 }
 
 func (c *Client) describeVpcEndpoints(ctx context.Context, input *ec2.DescribeVpcEndpointsInput) ([]*VpcEndpoint, error) {
-	output, err := c.EC2.DescribeVpcEndpoints(ctx, input)
+	items, err := c.describeAllVpcEndpoints(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var endpoints []*VpcEndpoint
-	for _, item := range output.VpcEndpoints {
+	for _, item := range items {
 		endpoint := &VpcEndpoint{
 			Tags:          FromTags(item.Tags),
 			VpcEndpointId: aws.ToString(item.VpcEndpointId),
@@ -1682,12 +1686,12 @@ func (c *Client) FindRouteTablesForSubnets(ctx context.Context, vpcID string, su
 }
 
 func (c *Client) describeRouteTables(ctx context.Context, input *ec2.DescribeRouteTablesInput) ([]*RouteTable, error) {
-	output, err := c.EC2.DescribeRouteTables(ctx, input)
+	items, err := c.describeAllRouteTables(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var tables []*RouteTable
-	for _, item := range output.RouteTables {
+	for _, item := range items {
 		table := &RouteTable{
 			Tags:         FromTags(item.Tags),
 			RouteTableId: aws.ToString(item.RouteTableId),
@@ -1786,17 +1790,23 @@ func (c *Client) GetIPv6CIDRReservations(ctx context.Context, subnet *Subnet) ([
 		SubnetId: &subnet.SubnetId,
 	}
 
-	output, err := c.EC2.GetSubnetCidrReservations(ctx, input)
-	if err != nil {
-		return nil, err
-	}
+	// GetSubnetCidrReservations has no SDK paginator, so follow NextToken manually.
 	var cidrs []string
-	for _, cidrReservation := range output.SubnetIpv6CidrReservations {
-		if cidrReservation.Cidr != nil {
-			cidrs = append(cidrs, *cidrReservation.Cidr)
+	for {
+		output, err := c.EC2.GetSubnetCidrReservations(ctx, input)
+		if err != nil {
+			return nil, err
 		}
+		for _, cidrReservation := range output.SubnetIpv6CidrReservations {
+			if cidrReservation.Cidr != nil {
+				cidrs = append(cidrs, *cidrReservation.Cidr)
+			}
+		}
+		if aws.ToString(output.NextToken) == "" {
+			return cidrs, nil
+		}
+		input.NextToken = output.NextToken
 	}
-	return cidrs, nil
 }
 
 // GetSubnets gets subnets for the given identifiers.
@@ -1813,12 +1823,12 @@ func (c *Client) FindSubnets(ctx context.Context, filters []ec2types.Filter) ([]
 }
 
 func (c *Client) describeSubnets(ctx context.Context, input *ec2.DescribeSubnetsInput) ([]*Subnet, error) {
-	output, err := c.EC2.DescribeSubnets(ctx, input)
+	items, err := c.describeAllSubnets(ctx, input)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
 	var subnets []*Subnet
-	for _, item := range output.Subnets {
+	for _, item := range items {
 		subnets = append(subnets, fromSubnet(&item))
 	}
 	return subnets, nil
@@ -2103,22 +2113,6 @@ func (c *Client) describeNATGateways(ctx context.Context, input *ec2.DescribeNat
 	return gateways, nil
 }
 
-// describeAllNATGateways returns the NAT gateways matching the given input across all result pages.
-// AWS applies filters per page, so a single page may hold only part of the matches (or none) while
-// further matches are only returned on subsequent pages.
-func (c *Client) describeAllNATGateways(ctx context.Context, input *ec2.DescribeNatGatewaysInput) ([]ec2types.NatGateway, error) {
-	var natGateways []ec2types.NatGateway
-	paginator := ec2.NewDescribeNatGatewaysPaginator(&c.EC2, input)
-	for paginator.HasMorePages() {
-		page, err := paginator.NextPage(ctx)
-		if err != nil {
-			return nil, err
-		}
-		natGateways = append(natGateways, page.NatGateways...)
-	}
-	return natGateways, nil
-}
-
 // DeleteNATGateway deletes a NAT gateway by identifier.
 // Returns nil if the resource is not found.
 func (c *Client) DeleteNATGateway(ctx context.Context, id string) error {
@@ -2227,12 +2221,12 @@ func (c *Client) GetRouteTableAssociationIDs(ctx context.Context, vpc string, su
 		},
 	}
 
-	routeTablesOutput, err := c.EC2.DescribeRouteTables(ctx, input)
-	if ignoreNotFound(err) != nil {
-		return nil, err
+	routeTables, err := c.describeAllRouteTables(ctx, input)
+	if err != nil {
+		return nil, ignoreNotFound(err)
 	}
 
-	for _, routeTable := range routeTablesOutput.RouteTables {
+	for _, routeTable := range routeTables {
 		for _, assoc := range routeTable.Associations {
 			if assoc.RouteTableAssociationId != nil {
 				associationIDs = append(associationIDs, aws.ToString(assoc.RouteTableAssociationId))
@@ -2577,13 +2571,16 @@ func (c *Client) DeleteFileSystem(ctx context.Context, id string) error {
 
 // GetMountTargetsEfs describes an efs mount target
 func (c *Client) GetMountTargetsEfs(ctx context.Context, fileSystemID string) (*efs.DescribeMountTargetsOutput, error) {
-	output, err := c.EFS.DescribeMountTargets(ctx, &efs.DescribeMountTargetsInput{
-		FileSystemId: aws.String(fileSystemID),
-	})
+	mountTargets, err := CollectPages(ctx,
+		efs.NewDescribeMountTargetsPaginator(&c.EFS, &efs.DescribeMountTargetsInput{
+			FileSystemId: aws.String(fileSystemID),
+		}),
+		func(o *efs.DescribeMountTargetsOutput) []efstypes.MountTargetDescription { return o.MountTargets },
+	)
 	if err != nil {
 		return nil, ignoreNotFound(err)
 	}
-	return output, nil
+	return &efs.DescribeMountTargetsOutput{MountTargets: mountTargets}, nil
 }
 
 // CreateMountTargetEfs creates an efs mount target
