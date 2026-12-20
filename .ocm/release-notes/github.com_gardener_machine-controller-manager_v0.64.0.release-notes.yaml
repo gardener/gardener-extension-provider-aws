@@ -1,0 +1,157 @@
+ocm:
+  component_name: github.com/gardener/machine-controller-manager
+  component_version: v0.64.0
+release_notes:
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: gagan16k
+  category: other
+  contents: Fix MCM crash scenarios and bugs
+  mimetype: text/markdown
+  reference: '[#1200](https://github.com/gardener/machine-controller-manager/pull/1200)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: gagan16k
+  category: other
+  contents: Hardening changes to bootstrap token lifecycle
+  mimetype: text/markdown
+  reference: '[#1199](https://github.com/gardener/machine-controller-manager/pull/1199)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: weristdominik
+  category: other
+  contents: 'bugfix: Prevent machine controller panic caused by inconsistent Prometheus
+    label cardinality when `MachineClass.NodeTemplate` is nil or missing placement
+    fields'
+  mimetype: text/markdown
+  reference: '[#1169](https://github.com/gardener/machine-controller-manager/pull/1169)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: gagan16k
+  category: bugfix
+  contents: Fix flaky tests for `MachineDeployments`
+  mimetype: text/markdown
+  reference: '[#1143](https://github.com/gardener/machine-controller-manager/pull/1143)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: CaptainIRS
+  category: feature
+  contents: Add support for suspending VM deletion using `node.machine.sapcloud.io.suspend-instance-deletion`
+    annotations.
+  mimetype: text/markdown
+  reference: '[#1158](https://github.com/gardener/machine-controller-manager/pull/1158)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: gagan16k
+  category: other
+  contents: Reduce test times for IT by parallelizing machine deletion. Also, adjust
+    machine health-check re-enqueue instead of hardcoded interval.
+  mimetype: text/markdown
+  reference: '[#1178](https://github.com/gardener/machine-controller-manager/pull/1178)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: aaronfern
+  category: other
+  contents: Added an integration test to validate machine deletion when it's corresponding
+    node is deleted
+  mimetype: text/markdown
+  reference: '[#1126](https://github.com/gardener/machine-controller-manager/pull/1126)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: elankath
+  category: feature
+  contents: Grow/Shrink/Reset MachineDeployment effective-creation-timeout on Machine
+    Join Failures, Successes and Idles respectively
+  mimetype: text/markdown
+  reference: '[#1156](https://github.com/gardener/machine-controller-manager/pull/1156)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: RiRa12621
+  category: other
+  contents: Remove Equinix Metal related information due to discontinuation of the
+    service by Equinix
+  mimetype: text/markdown
+  reference: '[#1159](https://github.com/gardener/machine-controller-manager/pull/1159)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: acumino
+  category: feature
+  contents: The drain package now exposes a `PodProvider` interface, `AdditionalPodFilters`,
+    `SkipVolumeHandling`, and a nil-safe `pdbLister` guard, allowing external controllers
+    (e.g. Gardener) to reuse the drain logic without running a client-go informer
+    stack.
+  mimetype: text/markdown
+  reference: '[#1130](https://github.com/gardener/machine-controller-manager/pull/1130)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: gagan16k
+  category: bugfix
+  contents: Fix integration test flakes and add developer enhancements
+  mimetype: text/markdown
+  reference: '[#1154](https://github.com/gardener/machine-controller-manager/pull/1154)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: aaronfern
+  category: other
+  contents: Errors surfaced on `Machine.status.lastOperation.description` are now
+    stable, human-readable messages derived from the machine error code, instead of
+    the raw provider error string.
+  mimetype: text/markdown
+  reference: '[#1182](https://github.com/gardener/machine-controller-manager/pull/1182)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: rfranzke
+  category: feature
+  contents: '`Machine.status.addresses` is now populated even when the machine controller
+    runs with a target Kubernetes cluster.'
+  mimetype: text/markdown
+  reference: '[#1170](https://github.com/gardener/machine-controller-manager/pull/1170)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: aaronfern
+  category: other
+  contents: Added integration tests for inPlace machine upgrade
+  mimetype: text/markdown
+  reference: '[#1144](https://github.com/gardener/machine-controller-manager/pull/1144)'
+  type: standard
