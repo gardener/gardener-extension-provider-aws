@@ -8,10 +8,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/gardener/gardener/extensions/pkg/controller/healthcheck"
+	"github.com/gardener/gardener/extensions/pkg/util"
 	gardencorev1beta1 "github.com/gardener/gardener/pkg/apis/core/v1beta1"
 	"github.com/go-logr/logr"
 	corev1 "k8s.io/api/core/v1"
@@ -20,6 +20,8 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 	"sigs.k8s.io/controller-runtime/pkg/log"
+
+	"github.com/gardener/gardener-extension-provider-aws/pkg/apis/aws/helper"
 )
 
 // CustomRouteControllerHealthCheck is a health check that combines the deployment health check with an event-based check for the aws-custom-route-controller.
@@ -65,11 +67,9 @@ func (hc *CustomRouteControllerHealthCheck) checkEvents(ctx context.Context, req
 		}
 	}
 	if newestEvent != nil && newestEvent.Type == corev1.EventTypeWarning && time.Since(newestEvent.LastTimestamp.Time) <= maxWarningEventAge {
-		var codes []gardencorev1beta1.ErrorCode
-		if strings.Contains(newestEvent.Message, "RouteLimitExceeded") {
-			codes = append(codes, gardencorev1beta1.ErrorInfraQuotaExceeded)
-		} else {
-			codes = append(codes, gardencorev1beta1.ErrorRetryableInfraDependencies)
+		codes := util.DetermineErrorCodes(errors.New(newestEvent.Message), helper.KnownCodes)
+		if len(codes) == 0 {
+			codes = []gardencorev1beta1.ErrorCode{gardencorev1beta1.ErrorRetryableInfraDependencies}
 		}
 
 		details := fmt.Sprintf("[aws-custom-route-controller] %s: %s", newestEvent.Reason, newestEvent.Message)
