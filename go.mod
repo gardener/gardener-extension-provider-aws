@@ -8,7 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/config v1.34.3
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.357.0
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.358.0
 	github.com/aws/aws-sdk-go-v2/service/efs v1.55.3
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.44.3
 	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.68.3
@@ -16,7 +16,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/route53 v1.76.2
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
 	github.com/aws/aws-sdk-go-v2/service/sts v1.57.3
-	github.com/aws/smithy-go v1.32.0
+	github.com/aws/smithy-go v1.32.1
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/gardener/etcd-druid/api v0.39.2
 	github.com/gardener/external-dns-management v0.51.1
