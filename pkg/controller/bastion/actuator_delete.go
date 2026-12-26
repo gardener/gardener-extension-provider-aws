@@ -106,19 +106,23 @@ func removeWorkerPermissions(ctx context.Context, awsClient *awsclient.Client, o
 
 // instanceIsTerminated returns true if a machine is in Terminated state.
 func instanceIsTerminated(ctx context.Context, awsClient *awsclient.Client, opt BaseOptions) (bool, error) {
-	instances, err := awsClient.EC2.DescribeInstances(ctx, &ec2.DescribeInstancesInput{
+	input := &ec2.DescribeInstancesInput{
 		Filters: []ec2types.Filter{
 			{
 				Name:   aws.String("tag:Name"),
 				Values: []string{opt.InstanceName},
 			},
 		},
-	})
+	}
+	reservations, err := awsclient.CollectPages(ctx,
+		ec2.NewDescribeInstancesPaginator(&awsClient.EC2, input),
+		func(o *ec2.DescribeInstancesOutput) []ec2types.Reservation { return o.Reservations },
+	)
 	if err != nil {
 		return false, err
 	}
 
-	for _, reservation := range instances.Reservations {
+	for _, reservation := range reservations {
 		for _, instance := range reservation.Instances {
 			if *instance.State.Code != InstanceStateTerminated {
 				return false, nil
