@@ -395,5 +395,48 @@ var _ = Describe("Shoot mutator", func() {
 				Expect(shoot.Spec.Provider.InfrastructureConfig.Raw).NotTo(BeNil())
 			})
 		})
+
+		Context("Mutate WorkerConfig HTTPPutResponseHopLimit default", func() {
+			It("should default HTTPPutResponseHopLimit to 1 for a new shoot with no worker ProviderConfig", func() {
+				err := shootMutator.Mutate(ctx, shoot, nil)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(shoot.Spec.Provider.Workers[0].ProviderConfig).NotTo(BeNil())
+				wc, ok := shoot.Spec.Provider.Workers[0].ProviderConfig.Object.(*awsv1alpha1.WorkerConfig)
+				Expect(ok).To(BeTrue())
+				Expect(wc.InstanceMetadataOptions).NotTo(BeNil())
+				Expect(wc.InstanceMetadataOptions.HTTPPutResponseHopLimit).NotTo(BeNil())
+				Expect(*wc.InstanceMetadataOptions.HTTPPutResponseHopLimit).To(Equal(int32(1)))
+			})
+
+			It("should not set HTTPPutResponseHopLimit for an existing shoot", func() {
+				shoot.Spec.Kubernetes.Version = "1.35.0"
+				err := shootMutator.Mutate(ctx, shoot, oldShoot)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(shoot.Spec.Provider.Workers[0].ProviderConfig).To(BeNil())
+			})
+
+			It("should not overwrite an explicitly set HTTPPutResponseHopLimit on a new shoot", func() {
+				shoot.Spec.Provider.Workers[0].ProviderConfig = &runtime.RawExtension{
+					Raw: []byte(`{"apiVersion":"aws.provider.extensions.gardener.cloud/v1alpha1","kind":"WorkerConfig","instanceMetadataOptions":{"httpPutResponseHopLimit":2}}`),
+				}
+				err := shootMutator.Mutate(ctx, shoot, nil)
+				Expect(err).NotTo(HaveOccurred())
+				// ProviderConfig was not rewritten since hop limit was already set; Raw is preserved
+				Expect(shoot.Spec.Provider.Workers[0].ProviderConfig.Raw).NotTo(BeNil())
+				Expect(shoot.Spec.Provider.Workers[0].ProviderConfig.Object).To(BeNil())
+			})
+
+			It("should default HTTPPutResponseHopLimit to 1 when ProviderConfig exists but InstanceMetadataOptions is unset", func() {
+				shoot.Spec.Provider.Workers[0].ProviderConfig = &runtime.RawExtension{
+					Raw: []byte(`{"apiVersion":"aws.provider.extensions.gardener.cloud/v1alpha1","kind":"WorkerConfig"}`),
+				}
+				err := shootMutator.Mutate(ctx, shoot, nil)
+				Expect(err).NotTo(HaveOccurred())
+				wc, ok := shoot.Spec.Provider.Workers[0].ProviderConfig.Object.(*awsv1alpha1.WorkerConfig)
+				Expect(ok).To(BeTrue())
+				Expect(wc.InstanceMetadataOptions).NotTo(BeNil())
+				Expect(*wc.InstanceMetadataOptions.HTTPPutResponseHopLimit).To(Equal(int32(1)))
+			})
+		})
 	})
 })
