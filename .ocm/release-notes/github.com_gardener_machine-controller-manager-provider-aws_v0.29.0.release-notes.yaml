@@ -1,0 +1,81 @@
+ocm:
+  component_name: github.com/gardener/machine-controller-manager-provider-aws
+  component_version: v0.29.0
+release_notes:
+- audience: user
+  author:
+    hostname: github.com
+    type: githubUser
+    username: lizzzcai
+  category: feature
+  contents: Support NestedVirtualization in CPUOptions to enable KVM-based workloads
+    on standard (non-metal) EC2 instances.
+  mimetype: text/markdown
+  reference: '[#259](https://github.com/gardener/machine-controller-manager-provider-aws/pull/259)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: aaronfern
+  category: other
+  contents: InsufficientFreeAddressesInSubnet error is now mapped to ResourceExhausted
+    error code
+  mimetype: text/markdown
+  reference: '[#250](https://github.com/gardener/machine-controller-manager-provider-aws/pull/250)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: takoverflow
+  category: other
+  contents: Dependency machine-controller-manager has been updated to v0.63.2
+  mimetype: text/markdown
+  reference: '[#271](https://github.com/gardener/machine-controller-manager-provider-aws/pull/271)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: matthias-horne
+  category: bugfix
+  contents: The AWS machine provider now accepts capacity-reservations-only with a
+    reservation ID or resource-group ARN, preventing validation failures from blocking
+    machine reconciliation and deletion.
+  mimetype: text/markdown
+  reference: '[#265](https://github.com/gardener/machine-controller-manager-provider-aws/pull/265)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: elankath
+  category: bugfix
+  contents: Honor machine.Spec.MachineConfiguration.MachineCreationTimeout for AWS
+    machine creation instead of using a hardcoded timeout
+  mimetype: text/markdown
+  reference: '[#251](https://github.com/gardener/machine-controller-manager-provider-aws/pull/251)'
+  type: standard
+- audience: operator
+  author:
+    hostname: github.com
+    type: githubUser
+    username: vpnachev
+  category: bugfix
+  contents: 'Fix multi-arch container image build to compile the binary for the configured
+    `TARGETARCH` instead of always for `amd64`, i.e. the `arm64` image now contains
+    `arm64` binary instead of `amd64`. '
+  mimetype: text/markdown
+  reference: '[#255](https://github.com/gardener/machine-controller-manager-provider-aws/pull/255)'
+  type: standard
+- audience: developer
+  author:
+    hostname: github.com
+    type: githubUser
+    username: aaronfern
+  category: other
+  contents: Remove unused `.ci/pipeline_integration_test` file
+  mimetype: text/markdown
+  reference: '[#256](https://github.com/gardener/machine-controller-manager-provider-aws/pull/256)'
+  type: standard
