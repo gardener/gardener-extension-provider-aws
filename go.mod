@@ -5,17 +5,17 @@ go 1.27.3
 
 require (
 	github.com/Masterminds/semver/v3 v3.5.0
-	github.com/aws/aws-sdk-go-v2 v1.51.3
-	github.com/aws/aws-sdk-go-v2/config v1.34.4
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.4
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.358.1
-	github.com/aws/aws-sdk-go-v2/service/efs v1.55.4
-	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.44.4
-	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.68.4
-	github.com/aws/aws-sdk-go-v2/service/iam v1.72.4
-	github.com/aws/aws-sdk-go-v2/service/route53 v1.76.3
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.4
-	github.com/aws/aws-sdk-go-v2/service/sts v1.57.4
+	github.com/aws/aws-sdk-go-v2 v1.51.4
+	github.com/aws/aws-sdk-go-v2/config v1.34.5
+	github.com/aws/aws-sdk-go-v2/credentials v1.22.5
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.358.2
+	github.com/aws/aws-sdk-go-v2/service/efs v1.55.5
+	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancing v1.44.5
+	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.68.5
+	github.com/aws/aws-sdk-go-v2/service/iam v1.72.5
+	github.com/aws/aws-sdk-go-v2/service/route53 v1.76.4
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.5
+	github.com/aws/aws-sdk-go-v2/service/sts v1.57.5
 	github.com/aws/smithy-go v1.33.1
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/gardener/etcd-druid/api v0.39.2
@@ -65,18 +65,18 @@ require (
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
 	github.com/armon/go-metrics v0.4.1 // indirect
-	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.3 // indirect
-	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.18 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.21 // indirect
-	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.33 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.22 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.21 // indirect
-	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.3 // indirect
-	github.com/aws/aws-sdk-go-v2/service/signin v1.16.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/sso v1.41.4 // indirect
-	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.4 // indirect
+	github.com/aws/aws-sdk-go-v2/aws/protocol/eventstream v1.8.4 // indirect
+	github.com/aws/aws-sdk-go-v2/feature/ec2/imds v1.20.19 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/configsources v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/endpoints/v2 v2.8.22 // indirect
+	github.com/aws/aws-sdk-go-v2/internal/v4a v1.5.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/accept-encoding v1.13.34 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.23 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.22 // indirect
+	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.4 // indirect
+	github.com/aws/aws-sdk-go-v2/service/signin v1.16.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/sso v1.41.5 // indirect
+	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.46.5 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.10.4 // indirect
