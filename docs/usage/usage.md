@@ -165,6 +165,9 @@ spec:
 
 ### Permissions
 
+> [!TIP]
+> The policy below grants broad permissions (`ec2:*`, `elasticloadbalancing:*`, ...). For a least-privilege policy and the reasons behind each action, see [Least-privilege IAM permissions](iam-permissions.md).
+
 Please make sure that the provided credentials have the correct privileges. You can use the following AWS IAM policy document and attach it to the IAM user backed by the credentials you provided (please check the [official AWS documentation](http://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_manage.html) as well):
 
 <details>
@@ -174,11 +177,6 @@ Please make sure that the provided credentials have the correct privileges. You 
   {
     "Version": "2012-10-17",
     "Statement": [
-      {
-        "Effect": "Allow",
-        "Action": "autoscaling:*",
-        "Resource": "*"
-      },
       {
         "Effect": "Allow",
         "Action": "ec2:*",
