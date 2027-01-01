@@ -20,9 +20,9 @@ require (
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/gardener/etcd-druid/api v0.39.2
 	github.com/gardener/external-dns-management v0.51.1
-	github.com/gardener/gardener v1.156.0
-	github.com/gardener/gardener/hack/tools v1.156.0
-	github.com/gardener/gardener/pkg/apis v1.156.0
+	github.com/gardener/gardener v1.156.1
+	github.com/gardener/gardener/hack/tools v1.156.1
+	github.com/gardener/gardener/pkg/apis v1.156.1
 	github.com/gardener/machine-controller-manager v0.63.1
 	github.com/gardener/machine-controller-manager-provider-aws v0.28.2
 	github.com/gardener/pvc-autoscaler v0.3.3
@@ -37,13 +37,13 @@ require (
 	go.uber.org/mock v0.6.0
 	golang.org/x/time v0.16.0
 	gopkg.in/inf.v0 v0.9.1
-	k8s.io/api v0.37.2
-	k8s.io/apiextensions-apiserver v0.37.2
-	k8s.io/apimachinery v0.37.2
+	k8s.io/api v0.37.4
+	k8s.io/apiextensions-apiserver v0.37.4
+	k8s.io/apimachinery v0.37.4
 	k8s.io/autoscaler/vertical-pod-autoscaler v1.8.1
-	k8s.io/client-go v0.37.2
-	k8s.io/component-base v0.37.2
-	k8s.io/kubelet v0.37.2
+	k8s.io/client-go v0.37.4
+	k8s.io/component-base v0.37.4
+	k8s.io/kubelet v0.37.4
 	k8s.io/utils v0.0.0-20261023123148-ca04ba58ecab
 	sigs.k8s.io/controller-runtime v0.25.3
 )
@@ -236,13 +236,13 @@ require (
 	helm.sh/helm/v4 v4.3.2 // indirect
 	istio.io/api v1.32.0 // indirect
 	istio.io/client-go v1.32.0 // indirect
-	k8s.io/apiserver v0.37.2 // indirect
+	k8s.io/apiserver v0.37.4 // indirect
 	k8s.io/klog/v2 v2.140.0 // indirect
-	k8s.io/kube-aggregator v0.37.2 // indirect
+	k8s.io/kube-aggregator v0.37.4 // indirect
 	k8s.io/kube-openapi v0.0.0-20260821135717-be32def86098 // indirect
-	k8s.io/metrics v0.37.2 // indirect
-	k8s.io/pod-security-admission v0.37.2 // indirect
-	k8s.io/streaming v0.37.2 // indirect
+	k8s.io/metrics v0.37.4 // indirect
+	k8s.io/pod-security-admission v0.37.4 // indirect
+	k8s.io/streaming v0.37.4 // indirect
 	sigs.k8s.io/gateway-api v1.6.1 // indirect
 	sigs.k8s.io/json v0.0.0-20260909141634-11ed52e25bc5 // indirect
 	sigs.k8s.io/randfill v1.0.0 // indirect
