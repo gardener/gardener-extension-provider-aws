@@ -153,10 +153,10 @@ const (
 
 // InstanceMetadataOptions contains configuration for controlling access to the metadata API.
 type InstanceMetadataOptions struct {
-	// HTTPTokens enforces the use of metadata v2 API.
+	// HTTPTokens enforces the use of metadata v2 API. Defaults to "required" if not set (together with httpPutResponseHopLimit defaulting to 1 for new shoots).
 	HTTPTokens *HTTPTokensValue `json:"httpTokens,omitempty"`
 	// HTTPPutResponseHopLimit is the response hop limit for instance metadata requests.
-	// Valid values are between 1 and 64.
+	// Valid values are between 1 and 64. Defaults to 1 for new shoots (together with httpTokens defaulting to "required"), blocking pod access to IMDS.
 	HTTPPutResponseHopLimit *int32 `json:"httpPutResponseHopLimit,omitempty"`
 }
 

@@ -16,10 +16,7 @@ spec:
       app: csi-efs
       role: driver-efs-controller
   strategy:
-    rollingUpdate:
-      maxSurge: 25%
-      maxUnavailable: 25%
-    type: RollingUpdate
+    type: Recreate
   template:
     metadata:
       labels:
