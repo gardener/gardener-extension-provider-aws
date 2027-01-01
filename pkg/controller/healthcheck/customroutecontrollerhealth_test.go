@@ -114,6 +114,46 @@ var _ = Describe("Healthcheck validations", func() {
 			Expect(err).ToNot(HaveOccurred())
 			Expect(result.Status).To(Equal(gardencorev1beta1.ConditionTrue))
 		})
+
+		DescribeTable("classifies recent warning events using known AWS error codes",
+			func(message string, expectedCodes ...gardencorev1beta1.ErrorCode) {
+				event := corev1.Event{
+					ObjectMeta: metav1.ObjectMeta{
+						Name:      "classified-warning",
+						Namespace: metav1.NamespaceSystem,
+					},
+					InvolvedObject: corev1.ObjectReference{
+						Kind: "ServiceAccount",
+						Name: "aws-custom-route-controller",
+					},
+					Type:          corev1.EventTypeWarning,
+					Reason:        "RoutesUpdateFailed",
+					Message:       message,
+					LastTimestamp: metav1.NewTime(now.Add(-1 * time.Minute)),
+				}
+
+				result, err := runHealthCheckWithEvent(&event, scheme)
+				Expect(err).ToNot(HaveOccurred())
+				Expect(result.Status).To(Equal(gardencorev1beta1.ConditionFalse))
+				Expect(result.Codes).To(ConsistOf(expectedCodes))
+			},
+			Entry("AuthFailure maps to ERR_INFRA_UNAUTHENTICATED",
+				"(combined from similar events): AuthFailure: AWS was not able to validate the provided access credentials",
+				gardencorev1beta1.ErrorInfraUnauthenticated,
+			),
+			Entry("RouteLimitExceeded maps to ERR_INFRA_QUOTA_EXCEEDED",
+				"RouteLimitExceeded: The maximum number of routes has been reached",
+				gardencorev1beta1.ErrorInfraQuotaExceeded,
+			),
+			Entry("RequestLimitExceeded maps to ERR_INFRA_RATE_LIMITS_EXCEEDED",
+				"RequestLimitExceeded: Request limit exceeded",
+				gardencorev1beta1.ErrorInfraRateLimitsExceeded,
+			),
+			Entry("unrecognized error falls back to ERR_RETRYABLE_INFRA_DEPENDENCIES",
+				"temporary aws error",
+				gardencorev1beta1.ErrorRetryableInfraDependencies,
+			),
+		)
 	})
 })
 
